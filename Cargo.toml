@@ -1,58 +1,71 @@
+# Prevent Cargo from walking up to a parent Cargo.toml.
+# This must come before [package] in the file.
+[workspace]
+
 [package]
 name    = "spoti-rust"
 version = "0.1.0"
 edition = "2021"
+build = "build.rs"
+
+[[bin]]
+name = "spoti-rust-cef-helper"
+path = "src/bin/cef_helper.rs"
+required-features = ["cef"]
 
 # ── Feature flags ─────────────────────────────────────────────────────────────
-# Default build  :  cargo build --release
-# Linux + MPRIS  :  cargo build --release --features mpris
 [features]
 default = []
-mpris   = ["souvlaki/use-zbus"]
+mpris   = ["souvlaki/use_zbus"]
+cef     = ["dep:cef"]
 
 # ── Core dependencies ─────────────────────────────────────────────────────────
 [dependencies]
-
-# CEF bindings (tauri-apps/cef-rs — the real published crate)
-# Set CEF_PATH to your CEF binary distribution before building.
-cef = "156"
-
-# IPC serialization
+cef = { path = "/home/admin/Desktop/SpotiRust/cef-rs/cef", optional = true }
 serde      = { version = "1", features = ["derive"] }
 serde_json = "1"
-
-# Fast Mutex / RwLock
 parking_lot = "0.12"
-
-# OS media-key / Now-Playing
 souvlaki = "0.7"
-
-# System tray
 tray-icon = "0.14"
-
-# PNG decode for the tray icon
 image = { version = "0.25", default-features = false, features = ["png"] }
-
-# Async runtime — "time" is needed for tokio::time::sleep in the main loop
 tokio = { version = "1", features = ["rt-multi-thread", "sync", "macros", "time"] }
-
-# Logging
 tracing            = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-
-# Cross-platform data directories
 dirs = "5"
+raw-window-handle = "0.6"
+slint = {
+    version = "1.18",
+    default-features = false,
+    features = [
+        "std",
+        "compat-1-18",
+        "backend-winit-x11",
+        "renderer-femtovg",
+        "raw-window-handle-06"
+    ]
+}
 
 # ── Platform-specific ─────────────────────────────────────────────────────────
 [target.'cfg(target_os = "linux")'.dependencies]
-# zbus for MPRIS is pulled in transitively when the `mpris` feature is active.
+# GTK for tray-icon and souvlaki MPRIS backend on Linux
+gtk = "0.18"
 
 [target.'cfg(target_os = "windows")'.dependencies]
-# windows-rs for SMTC is a transitive dep of souvlaki on Windows.
+# Windows API bindings for native window handle and CEF embedding
+windows-sys = { version = "0.52", features = [
+    "Win32_Foundation",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_System_Threading",
+    "Win32_Graphics_Gdi",
+] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-# objc / cocoa for Now Playing is a transitive dep of souvlaki on macOS.
+# Objective-C and Cocoa bindings for native window handle on macOS
+objc = "0.2"
+cocoa = "0.25"
 
 # ── Build script ──────────────────────────────────────────────────────────────
 [build-dependencies]
 cc = "1"
+slint-build = "1.18"
+
